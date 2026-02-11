@@ -1,21 +1,13 @@
 import { MongoClient } from "mongodb";
-
-const uri = process.env.MONGODB_URI!;
-const options = {};
+import { MongoMemoryServer } from "mongodb-memory-server";
 
 let client: MongoClient;
 let clientPromise: Promise<MongoClient>;
 
-if (!global._mongoClientPromise) {
-  client = new MongoClient(uri, options);
-  global._mongoClientPromise = client.connect();
-}
+const mongoServer = await MongoMemoryServer.create();
+const uri = mongoServer.getUri(); // temporary URI
 
-clientPromise = global._mongoClientPromise;
+client = new MongoClient(uri);
+clientPromise = client.connect();
 
 export default clientPromise;
-
-
-declare global {
-  var _mongoClientPromise: Promise<MongoClient>;
-}
