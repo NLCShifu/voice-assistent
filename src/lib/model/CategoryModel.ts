@@ -2,9 +2,9 @@ import clientPromise from "@/lib/MongoDB";
 import {
   Category,
   CategoryCreate,
+  categorySchema,
   CategoryUpdate,
 } from "@/lib/schema/Category";
-import { v4 as uuid } from "uuid";
 
 export class CategoryModel {
   private static async getCategoryCollection(): Promise<
@@ -18,16 +18,16 @@ export class CategoryModel {
     const collection = await CategoryModel.getCategoryCollection();
     const now = new Date();
 
-    const id = `cat_${uuid()}`; // custom string id with prefix
-
-    const result = await collection.insertOne({
-      _id: id,
+    // parse through Zod to apply defaults
+    const fullCategory = categorySchema.parse({
       ...category,
       createdAt: now,
       updatedAt: now,
     });
 
-    return id; // return the same id we generated
+    const result = await collection.insertOne(fullCategory);
+
+    return result.insertedId.toString();
   }
 
   static async getCategories(): Promise<Category[]> {
@@ -43,17 +43,19 @@ export class CategoryModel {
   static async updateCategory(
     id: string,
     updates: Partial<CategoryUpdate>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const collection = await CategoryModel.getCategoryCollection();
     const now = new Date();
-    await collection.updateOne(
+    const result = await collection.updateOne(
       { _id: id },
       { $set: { ...updates, updatedAt: now } },
     );
+    return result.acknowledged;
   }
 
-  static async deleteCategory(id: string): Promise<void> {
+  static async deleteCategory(id: string): Promise<boolean> {
     const collection = await CategoryModel.getCategoryCollection();
-    await collection.deleteOne({ _id: id });
+    const result = await collection.deleteOne({ _id: id });
+    return result.acknowledged;
   }
 }

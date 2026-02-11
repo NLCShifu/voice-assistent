@@ -1,17 +1,23 @@
 import clientPromise from "../MongoDB";
-import { User, UserCreate, } from "../schema/User";
+import { User, UserCreate, UserSchema } from "../schema/User";
 
 export class UserModel {
-  static async getUserCollection() : Promise<import("mongodb").Collection<User>> {
+  static async getUserCollection(): Promise<
+    import("mongodb").Collection<User>
+  > {
     const client = await clientPromise;
     return client.db().collection<User>("users");
   }
 
-  static async createUser(user: UserCreate) : Promise<string> {
+  static async createUser(user: UserCreate): Promise<string> {
     const collection = await this.getUserCollection();
-    const result = await collection.insertOne({
+    // parse through Zod to apply defaults
+    const fullUser = UserSchema.parse({
       ...user,
     });
+
+    const result = await collection.insertOne(fullUser);
+
     return result.insertedId.toString();
   }
 

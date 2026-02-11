@@ -2,11 +2,11 @@ import clientPromise from "@/lib/MongoDB";
 import {
   Conversation,
   ConversationCreate,
+  ConversationSchema,
   ConversationUpdate,
 } from "@/lib/schema/Conversation";
 
 export class ConversationModel {
-
   static async getConversationCollection(): Promise<
     import("mongodb").Collection<Conversation>
   > {
@@ -19,11 +19,15 @@ export class ConversationModel {
   ): Promise<string> {
     const collection = await ConversationModel.getConversationCollection();
     const now = new Date();
-    const result = await collection.insertOne({
+    // parse through Zod to apply defaults
+    const fullConversation = ConversationSchema.parse({
       ...conversation,
       createdAt: now,
       updatedAt: now,
     });
+
+    const result = await collection.insertOne(fullConversation);
+
     return result.insertedId.toString();
   }
 
@@ -42,18 +46,19 @@ export class ConversationModel {
   static async updateConversation(
     id: string,
     updates: Partial<ConversationUpdate>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const collection = await ConversationModel.getConversationCollection();
     const now = new Date();
-    await collection.updateOne(
+    const result = await collection.updateOne(
       { _id: id },
       { $set: { ...updates, updatedAt: now } },
     );
+    return result.acknowledged;
   }
 
-  static async deleteConversation(id: string): Promise<void> {
+  static async deleteConversation(id: string): Promise<boolean> {
     const collection = await ConversationModel.getConversationCollection();
-    await collection.deleteOne({ _id: id });
+    const result = await collection.deleteOne({ _id: id });
+    return result.acknowledged;
   }
 }
-

@@ -47,6 +47,7 @@ export class CategoryService {
       throw new Error("Category not found");
     }
 
+    
     return CategoryModel.deleteCategory(id);
   }
 }

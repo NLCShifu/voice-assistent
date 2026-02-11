@@ -1,5 +1,5 @@
 import clientPromise from "../MongoDB";
-import { Message, MessageCreate, MessageUpdate } from "../schema/Message";
+import { Message, MessageCreate, messageSchema, MessageUpdate } from "../schema/Message";
 
 export class MessageModel {
   static async getMessageCollection() : Promise<import("mongodb").Collection<Message>> {
@@ -10,12 +10,16 @@ export class MessageModel {
   static async createMessage(message: MessageCreate) : Promise<string> {
     const collection = await MessageModel.getMessageCollection();
     const now = new Date();
-    const result = await collection.insertOne({
-      ...message,
-      createdAt: now,
-      updatedAt: now,
-    });
-    return result.insertedId.toString();
+     // parse through Zod to apply defaults
+     const fullMessage = messageSchema.parse({
+       ...message,
+       createdAt: now,
+       updatedAt: now,
+     });
+ 
+     const result = await collection.insertOne(fullMessage);
+ 
+     return result.insertedId.toString();
   }
 
   static async getMessagesByConversationId(
@@ -30,17 +34,19 @@ export class MessageModel {
     return collection.findOne({ _id: id });
   }
 
-  static async updateMessage(id: string, updates: MessageUpdate): Promise<void> {
+  static async updateMessage(id: string, updates: MessageUpdate): Promise<boolean> {
     const collection = await MessageModel.getMessageCollection();
     const now = new Date();
-    await collection.updateOne(
+    const result = await collection.updateOne(
       { _id: id },
       { $set: { ...updates, updatedAt: now } },
     );
+    return result.acknowledged;
   }
 
-  static async deleteMessage(id: string): Promise<void> {
+  static async deleteMessage(id: string): Promise<boolean> {
     const collection = await MessageModel.getMessageCollection();
-    await collection.deleteOne({ _id: id });
+    const result = await collection.deleteOne({ _id: id });
+    return result.acknowledged;
   }
 }
