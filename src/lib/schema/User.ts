@@ -8,13 +8,11 @@ export const UserSchema = z.object({
   role : z.enum(userRoles),
 });
 
+export const userCreateSchema = UserSchema.omit({ _id: true });
+export const userUpdateSchema = UserSchema.partial().omit({ _id: true });
 export type User = z.infer<typeof UserSchema>;
-
-
-export async function getUserCollection() {
-  const client = await clientPromise;
-  return client.db().collection<User>("users");
-}
+export type UserCreate = z.infer<typeof userCreateSchema>;
+export type UserUpdate = z.infer<typeof userUpdateSchema>;
 
 
 
