@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const categorySchema = z.object({
-  _id: z.string().optional(),
+  _id: z.string(),
   categoryName: z.string(),
   description: z.string().optional(),
   createdAt: z.date().optional(),
