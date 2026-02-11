@@ -5,7 +5,7 @@ import {
   ConversationUpdate,
 } from "@/lib/schema/Conversation";
 
-class ConversationModel {
+export class ConversationModel {
 
   static async getConversationCollection(): Promise<
     import("mongodb").Collection<Conversation>
@@ -57,4 +57,3 @@ class ConversationModel {
   }
 }
 
-export default ConversationModel;

@@ -9,10 +9,5 @@ export const UserSchema = z.object({
 });
 
 export const userCreateSchema = UserSchema.omit({ _id: true });
-export const userUpdateSchema = UserSchema.partial().omit({ _id: true });
 export type User = z.infer<typeof UserSchema>;
 export type UserCreate = z.infer<typeof userCreateSchema>;
-export type UserUpdate = z.infer<typeof userUpdateSchema>;
-
-
-

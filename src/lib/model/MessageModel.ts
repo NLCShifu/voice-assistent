@@ -1,13 +1,13 @@
 import clientPromise from "../MongoDB";
 import { Message, MessageCreate, MessageUpdate } from "../schema/Message";
 
-class MessageModel {
-  static async getMessageCollection() {
+export class MessageModel {
+  static async getMessageCollection() : Promise<import("mongodb").Collection<Message>> {
     const client = await clientPromise;
     return client.db().collection<Message>("messages");
   }
 
-  static async createMessage(message: MessageCreate) {
+  static async createMessage(message: MessageCreate) : Promise<string> {
     const collection = await MessageModel.getMessageCollection();
     const now = new Date();
     const result = await collection.insertOne({
@@ -30,7 +30,7 @@ class MessageModel {
     return collection.findOne({ _id: id });
   }
 
-  static async updateMessage(id: string, updates: MessageUpdate) {
+  static async updateMessage(id: string, updates: MessageUpdate): Promise<void> {
     const collection = await MessageModel.getMessageCollection();
     const now = new Date();
     await collection.updateOne(
@@ -39,7 +39,7 @@ class MessageModel {
     );
   }
 
-  static async deleteMessage(id: string) {
+  static async deleteMessage(id: string): Promise<void> {
     const collection = await MessageModel.getMessageCollection();
     await collection.deleteOne({ _id: id });
   }

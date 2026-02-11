@@ -5,14 +5,13 @@ import {
   CategoryUpdate,
 } from "@/lib/schema/Category";
 
-class CategoryModel {
-
-  private static async getCategoryCollection() {
+export class CategoryModel {
+  private static async getCategoryCollection(): Promise<import("mongodb").Collection<Category>> {
     const client = await clientPromise;
     return client.db().collection<Category>("categories");
   }
 
-  static async createCategory(category: CategoryCreate) {
+  static async createCategory(category: CategoryCreate): Promise<string> {
     const collection = await CategoryModel.getCategoryCollection();
     const now = new Date();
     const result = await collection.insertOne({
@@ -23,17 +22,17 @@ class CategoryModel {
     return result.insertedId.toString();
   }
 
-  static async getCategories() {
+  static async getCategories(): Promise<Category[]> {
     const collection = await CategoryModel.getCategoryCollection();
     return collection.find().toArray();
   }
 
-  static async getCategoryById(id: string) {
+  static async getCategoryById(id: string): Promise<Category | null> {
     const collection = await CategoryModel.getCategoryCollection();
     return collection.findOne({ _id: id });
   }
 
-  static async updateCategory(id: string, updates: Partial<CategoryUpdate>) {
+  static async updateCategory(id: string, updates: Partial<CategoryUpdate>): Promise<void> {
     const collection = await CategoryModel.getCategoryCollection();
     const now = new Date();
     await collection.updateOne(
@@ -42,7 +41,7 @@ class CategoryModel {
     );
   }
 
-  static async deleteCategory(id: string) {
+  static async deleteCategory(id: string): Promise<void> {
     const collection = await CategoryModel.getCategoryCollection();
     await collection.deleteOne({ _id: id });
   }

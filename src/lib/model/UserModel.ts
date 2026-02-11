@@ -1,9 +1,32 @@
 import clientPromise from "../MongoDB";
-import { User } from "../schema/User";
+import { User, UserCreate, } from "../schema/User";
 
-class UserModel {
-  static async getUserCollection() {
+export class UserModel {
+  static async getUserCollection() : Promise<import("mongodb").Collection<User>> {
     const client = await clientPromise;
     return client.db().collection<User>("users");
+  }
+
+  static async createUser(user: UserCreate) : Promise<string> {
+    const collection = await this.getUserCollection();
+    const result = await collection.insertOne({
+      ...user,
+    });
+    return result.insertedId.toString();
+  }
+
+  static async getUserByUserName(userName: string): Promise<User | null> {
+    const collection = await this.getUserCollection();
+    return collection.findOne({ username: userName });
+  }
+
+  static async getUserById(id: string): Promise<User | null> {
+    const collection = await this.getUserCollection();
+    return collection.findOne({ _id: id });
+  }
+
+  static async getUserRole(userName: string): Promise<string | undefined> {
+    const user = await this.getUserByUserName(userName);
+    return user?.role;
   }
 }
