@@ -23,7 +23,7 @@
     "paths": {
       "@/*": ["./*"],
       "@/styles/*": ["styles/*"],
-      "@/components/*": ["components/*"]
+      
     }
   },
   "include": [
