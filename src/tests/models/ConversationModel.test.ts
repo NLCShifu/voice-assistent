@@ -3,6 +3,7 @@ import { ConversationModel } from "@/lib/model/ConversationModel";
 import { ConversationCreate } from "@/lib/schema/Conversation";
 
 
+
 describe("ConversationModel", () => {
   it("should create a conversation", async () => {
     const conversation: ConversationCreate = { userId: "user1", title: "Chat 1" };

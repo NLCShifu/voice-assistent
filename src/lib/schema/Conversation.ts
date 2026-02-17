@@ -11,6 +11,7 @@ export const ConversationSchema = z.object({
     })
     .default(() => IdPrefix + uuidv4()),
   userId: z.string(), // reference to User._id
+  title: z.string(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
 });

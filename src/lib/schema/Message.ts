@@ -3,8 +3,6 @@ import { userRoles } from "./User";
 import { v4 as uuidv4 } from "uuid";
 
 const IdPrefix = "MSG-";
-export type Sender = "user" | "assistant";
-
 export const messageSchema = z.object({
   _id: z
     .string()

@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 
 const IdPrefix = "USR-";
 
-export const userRoles = ["admin", "manager"] as const;
+export const userRoles = ["human", "chat"];
 export const UserSchema = z.object({
   _id: z
     .string()
