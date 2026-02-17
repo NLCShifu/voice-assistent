@@ -8,6 +8,12 @@ import { User, UserCreate } from "../schema/User";
 // will just handle the business logic and data access.
 export class UserService {
   static async createUser(user: UserCreate): Promise<string> {
+    // here no two users can have the same username
+    const existingUser = await UserModel.getUserByUserName(user.username);
+    if (existingUser) {
+      throw new Error("Username already exists");
+    }
+
     const userId = await UserModel.createUser(user);
     if (!userId) {
       throw new Error("Failed to create user");
