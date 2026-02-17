@@ -46,8 +46,8 @@ describe("CategoryService (integration)", () => {
       const categories = await CategoryService.getCategories();
 
       expect(categories.length).toBe(2);
-      expect(categories.map(c => c.categoryName)).toContain("Cat1");
-      expect(categories.map(c => c.categoryName)).toContain("Cat2");
+      expect(categories.map((c) => c.categoryName)).toContain("Cat1");
+      expect(categories.map((c) => c.categoryName)).toContain("Cat2");
     });
   });
 
@@ -96,9 +96,9 @@ describe("CategoryService (integration)", () => {
         categoryName: "NoUpdate",
       });
 
-      await expect(
-        CategoryService.updateCategory(id, {}),
-      ).rejects.toThrow("No fields provided for update");
+      await expect(CategoryService.updateCategory(id, {})).rejects.toThrow(
+        "No fields provided for update",
+      );
     });
 
     it("should throw if updating non-existing category", async () => {
@@ -121,9 +121,9 @@ describe("CategoryService (integration)", () => {
 
       await CategoryService.deleteCategory(id);
 
-      await expect(
-        CategoryService.getCategoryById(id),
-      ).rejects.toThrow("Category not found");
+      await expect(CategoryService.getCategoryById(id)).rejects.toThrow(
+        "Category not found",
+      );
     });
 
     it("should throw if category not found", async () => {

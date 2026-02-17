@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { CategoryFront } from "@/lib/front/CategoryFront";
-import { Category, CategoryUpdate } from "@/lib/schema/Category";
+import { Category, CategoryCreate, CategoryUpdate } from "@/lib/schema/Category";
 import { Message } from "@/lib/schema/Message";
 import CategoryList from "@/components/dashboard/CategoryList";
 import ConversationList, {
@@ -11,10 +11,12 @@ import ConversationList, {
 } from "@/components/dashboard/ConversationList";
 import ConversationThread from "@/components/dashboard/ConversationThread";
 import { predefinedCategories } from "@/lib/utils/SeedCategories";
+import { seedCategories } from "@/lib/utils/SeedCategories";
 import { seedConversations } from "@/lib/utils/SeedConversations";
 import { ConversationFront } from "@/lib/front/ConversationFront";
 import { UserFront } from "@/lib/front/UserFront";
 import { MessageFront } from "@/lib/front/MessageFront";
+import { Plus } from "lucide-react";
 
 export default function DashboardPage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -41,27 +43,8 @@ export default function DashboardPage() {
   const loadCategories = async () => {
     try {
       setCategoryLoading(true);
-      const existingCategories = await CategoryFront.getAll();
-      const existingByName = new Set(
-        existingCategories.map((category) =>
-          category.categoryName.trim().toLowerCase()
-        )
-      );
-
-      const missingCategories = predefinedCategories.filter(
-        (category) => !existingByName.has(category.categoryName.toLowerCase())
-      );
-
-      if (missingCategories.length > 0) {
-        await Promise.all(
-          missingCategories.map((category) => CategoryFront.create(category))
-        );
-      }
-
-      const loadedCategories =
-        missingCategories.length > 0
-          ? await CategoryFront.getAll()
-          : existingCategories;
+      await seedCategories();
+      const loadedCategories = await CategoryFront.getAll();
 
       const predefinedOrder = new Map(
         predefinedCategories.map((category, index) => [
@@ -81,6 +64,26 @@ export default function DashboardPage() {
       console.error("Failed to load categories:", error);
     } finally {
       setCategoryLoading(false);
+    }
+  };
+
+  const handleCreateCategory = async () => {
+    const categoryName = window.prompt("Enter category name");
+    if (!categoryName) return;
+
+    const trimmedName = categoryName.trim();
+    if (!trimmedName) return;
+
+    const categoryToCreate: CategoryCreate = {
+      categoryName: trimmedName,
+      description: "",
+    };
+
+    try {
+      await CategoryFront.create(categoryToCreate);
+      await loadCategories();
+    } catch (error) {
+      console.error("Failed to create category:", error);
     }
   };
 
@@ -189,6 +192,19 @@ export default function DashboardPage() {
     }
   };
 
+  const handleDeleteCategory = async (id: string) => {
+    if (!window.confirm("Delete this category?")) return;
+
+    try {
+      await CategoryFront.delete(id);
+      setCategories((currentCategories) =>
+        currentCategories.filter((category) => category._id !== id)
+      );
+    } catch (error) {
+      console.error("Failed to delete category:", error);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -247,6 +263,13 @@ export default function DashboardPage() {
                   category
                 </p>
               </div>
+              <button
+                onClick={handleCreateCategory}
+                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add Category
+              </button>
             </div>
 
             {categoryLoading ? (
@@ -254,7 +277,11 @@ export default function DashboardPage() {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
-              <CategoryList categories={categories} onUpdate={handleUpdateCategory} />
+              <CategoryList
+                categories={categories}
+                onUpdate={handleUpdateCategory}
+                onDelete={handleDeleteCategory}
+              />
             )}
           </div>
         )}

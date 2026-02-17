@@ -14,12 +14,10 @@ export const predefinedCategories: CategoryCreate[] = [
   {
     categoryName: "Parking",
     description: "Parking facilities and information",
-
   },
   {
     categoryName: "Bar & Restaurant",
     description: "Dining options and timings",
-
   },
   {
     categoryName: "Spa & Wellness",
@@ -36,20 +34,20 @@ export const predefinedCategories: CategoryCreate[] = [
   {
     categoryName: "Housekeeping",
     description: "Room cleaning and maintenance",
-    },
+  },
 ];
 
 export async function seedCategories() {
   try {
     const existingCategories = await CategoryFront.getAll();
-    
+
     if (existingCategories.length === 0) {
       console.log("Seeding predefined categories...");
-      
+
       for (const category of predefinedCategories) {
         await CategoryFront.create(category);
       }
-      
+
       console.log("Categories seeded successfully!");
       return true;
     } else {

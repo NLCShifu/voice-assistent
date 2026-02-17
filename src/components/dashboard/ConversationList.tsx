@@ -96,9 +96,6 @@ export default function ConversationList({
                     )}
                   </div>
                   <p className="text-xs text-gray-500 mb-2">{conversation.title}</p>
-                  <p className="text-sm text-gray-600 truncate">
-                    {conversation.lastMessage ?? "No messages in this conversation yet."}
-                  </p>
                 </div>
               </div>
             </div>

@@ -3,14 +3,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Category, CategoryUpdate } from "@/lib/schema/Category";
-import { Save, X } from "lucide-react";
+import { Save, Trash2, X } from "lucide-react";
 
 interface CategoryCardProps {
   category: Category;
   onUpdate: (id: string, updates: Partial<CategoryUpdate>) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
 }
 
-export default function CategoryCard({ category, onUpdate }: CategoryCardProps) {
+export default function CategoryCard({
+  category,
+  onUpdate,
+  onDelete,
+}: CategoryCardProps) {
   const initialInfo = useMemo(() => category.description ?? "", [category.description]);
   const [information, setInformation] = useState(initialInfo);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,6 +49,11 @@ export default function CategoryCard({ category, onUpdate }: CategoryCardProps) 
     setInformation(initialInfo);
   };
 
+  const handleDelete = async () => {
+    if (!category._id) return;
+    await onDelete(category._id);
+  };
+
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
       <div className="p-6">
@@ -67,6 +77,14 @@ export default function CategoryCard({ category, onUpdate }: CategoryCardProps) 
             >
               <X className="w-3.5 h-3.5" />
               Cancel
+            </button>
+            <button
+              onClick={handleDelete}
+              disabled={isSaving || !category._id}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-100 hover:bg-red-200 rounded-md disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete
             </button>
           </div>
         </div>

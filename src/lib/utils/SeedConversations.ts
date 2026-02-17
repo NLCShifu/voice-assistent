@@ -30,6 +30,23 @@ export const predefinedConversations: SeedConversation[] = [
         content:
           "Early check-in depends on room availability, but we can store your luggage if needed.",
       },
+      {
+        userRole: "human",
+        content: "Thanks for letting me know!",
+      },
+      {
+        userRole: "chat",
+        content: "You're welcome! Let us know if you have any other questions.",
+      },
+      {
+        userRole: "human",
+        content: "Actually, can you also recommend some nearby attractions?",
+      },
+      {
+        userRole: "chat",
+        content:
+          "Sure! The city museum and central park are both within walking distance.",
+      },
     ],
   },
   {
@@ -72,6 +89,25 @@ export const predefinedConversations: SeedConversation[] = [
       },
     ],
   },
+  {
+    user: {
+      username: "Sofia Martinez",
+      role: "human",
+    },
+    conversation: {
+      title: "Restaurant opening hours v2",
+    },
+    messages: [
+      {
+        userRole: "human",
+        content: "What time does your bar close tonight?",
+      },
+      {
+        userRole: "chat",
+        content: "The the bar closes at midnight.",
+      },
+    ],
+  },
 ];
 
 export async function seedConversations() {
@@ -85,7 +121,7 @@ export async function seedConversations() {
 
     const existingUsers = await UserFront.getUsers();
     const usersByUsername = new Map(
-      existingUsers.map((user) => [user.username.trim().toLowerCase(), user])
+      existingUsers.map((user) => [user.username.trim().toLowerCase(), user]),
     );
 
     for (const seed of predefinedConversations) {
@@ -96,7 +132,9 @@ export async function seedConversations() {
         : await UserFront.createUser(seed.user);
 
       if (!existingUser) {
-        const refreshedUser = await UserFront.getUserByUsername(seed.user.username);
+        const refreshedUser = await UserFront.getUserByUsername(
+          seed.user.username,
+        );
         usersByUsername.set(normalizedUsername, refreshedUser);
       }
 
