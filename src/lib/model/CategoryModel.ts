@@ -50,12 +50,12 @@ export class CategoryModel {
       { _id: id },
       { $set: { ...updates, updatedAt: now } },
     );
-    return result.acknowledged;
+    return result.matchedCount > 0;
   }
 
   static async deleteCategory(id: string): Promise<boolean> {
     const collection = await CategoryModel.getCategoryCollection();
     const result = await collection.deleteOne({ _id: id });
-    return result.acknowledged;
+    return result.deletedCount > 0;
   }
 }

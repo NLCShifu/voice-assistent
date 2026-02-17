@@ -1,21 +1,15 @@
 // components/dashboard/CategoryList.tsx
 "use client";
 
-import { useState } from "react";
-import { Category } from "@/lib/schema/Category";
+import { Category, CategoryUpdate } from "@/lib/schema/Category";
 import CategoryCard from "./CategoryCard";
 
 interface CategoryListProps {
   categories: Category[];
-  onUpdate: (id: string, updates: Partial<Category>) => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
+  onUpdate: (id: string, updates: Partial<CategoryUpdate>) => Promise<void>;
 }
 
-export default function CategoryList({
-  categories,
-  onUpdate,
-  onDelete,
-}: CategoryListProps) {
+export default function CategoryList({ categories, onUpdate }: CategoryListProps) {
   if (categories.length === 0) {
     return (
       <div className="text-center py-12 bg-white rounded-lg border-2 border-dashed border-gray-300">
@@ -49,7 +43,6 @@ export default function CategoryList({
           key={category._id}
           category={category}
           onUpdate={onUpdate}
-          onDelete={onDelete}
         />
       ))}
     </div>

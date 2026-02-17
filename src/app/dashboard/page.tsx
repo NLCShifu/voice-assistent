@@ -3,68 +3,189 @@
 
 import { useEffect, useState } from "react";
 import { CategoryFront } from "@/lib/front/CategoryFront";
-import { Category, CategoryCreate } from "@/lib/schema/Category";
+import { Category, CategoryUpdate } from "@/lib/schema/Category";
+import { Message } from "@/lib/schema/Message";
 import CategoryList from "@/components/dashboard/CategoryList";
-import ConversationList from "@/components/dashboard/ConversationList";
-import { Plus } from "lucide-react";
+import ConversationList, {
+  ConversationItem,
+} from "@/components/dashboard/ConversationList";
+import ConversationThread from "@/components/dashboard/ConversationThread";
+import { predefinedCategories } from "@/lib/utils/SeedCategories";
+import { seedConversations } from "@/lib/utils/SeedConversations";
+import { ConversationFront } from "@/lib/front/ConversationFront";
+import { UserFront } from "@/lib/front/UserFront";
+import { MessageFront } from "@/lib/front/MessageFront";
 
 export default function DashboardPage() {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [categoryLoading, setCategoryLoading] = useState(true);
+  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [conversationLoading, setConversationLoading] = useState(true);
+  const [selectedConversation, setSelectedConversation] =
+    useState<ConversationItem | null>(null);
+  const [selectedMessages, setSelectedMessages] = useState<Message[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const selectedConversationId = selectedConversation?.id;
   const [activeTab, setActiveTab] = useState<"categories" | "conversations">(
     "categories"
   );
 
   useEffect(() => {
-    loadCategories();
+    void loadCategories();
+    void (async () => {
+      await seedConversations();
+      await loadConversations();
+    })();
   }, []);
 
   const loadCategories = async () => {
     try {
-      setLoading(true);
-      const data = await CategoryFront.getAll();
-      setCategories(data);
+      setCategoryLoading(true);
+      const existingCategories = await CategoryFront.getAll();
+      const existingByName = new Set(
+        existingCategories.map((category) =>
+          category.categoryName.trim().toLowerCase()
+        )
+      );
+
+      const missingCategories = predefinedCategories.filter(
+        (category) => !existingByName.has(category.categoryName.toLowerCase())
+      );
+
+      if (missingCategories.length > 0) {
+        await Promise.all(
+          missingCategories.map((category) => CategoryFront.create(category))
+        );
+      }
+
+      const loadedCategories =
+        missingCategories.length > 0
+          ? await CategoryFront.getAll()
+          : existingCategories;
+
+      const predefinedOrder = new Map(
+        predefinedCategories.map((category, index) => [
+          category.categoryName.toLowerCase(),
+          index,
+        ])
+      );
+
+      const sortedCategories = [...loadedCategories].sort((a, b) => {
+        const aOrder = predefinedOrder.get(a.categoryName.toLowerCase()) ?? 9999;
+        const bOrder = predefinedOrder.get(b.categoryName.toLowerCase()) ?? 9999;
+        return aOrder - bOrder;
+      });
+
+      setCategories(sortedCategories);
     } catch (error) {
       console.error("Failed to load categories:", error);
     } finally {
-      setLoading(false);
+      setCategoryLoading(false);
     }
   };
 
-  const handleCreateCategory = async () => {
-    const newCategory: CategoryCreate = {
-      categoryName: "New Category",
-      description: "",
-    };
-
+  const loadConversations = async () => {
     try {
-      await CategoryFront.create(newCategory);
-      await loadCategories();
+      setConversationLoading(true);
+      const [allConversations, users] = await Promise.all([
+        ConversationFront.getAll(),
+        UserFront.getUsers(),
+      ]);
+
+      const usersById = new Map(users.map((user) => [user._id, user]));
+      const conversationsWithLastMessage = await Promise.all(
+        allConversations.map(async (conversation) => {
+          const messages = await MessageFront.getByConversationId(conversation._id);
+          const latestMessage = messages.reduce((latest, message) => {
+            if (!latest) return message;
+
+            const latestTime = latest.createdAt
+              ? new Date(latest.createdAt).getTime()
+              : 0;
+            const currentTime = message.createdAt
+              ? new Date(message.createdAt).getTime()
+              : 0;
+
+            return currentTime > latestTime ? message : latest;
+          }, undefined as (typeof messages)[number] | undefined);
+
+          const user = usersById.get(conversation.userId);
+          const lastActivityAt =
+            latestMessage?.createdAt ??
+            conversation.updatedAt ??
+            conversation.createdAt;
+
+          return {
+            id: conversation._id,
+            guestName: user?.username ?? "Unknown guest",
+            title: conversation.title,
+            lastMessage: latestMessage?.content,
+            lastActivityAt,
+          } satisfies ConversationItem;
+        })
+      );
+
+      const sortedConversations = conversationsWithLastMessage.sort((a, b) => {
+        const aTime = a.lastActivityAt ? new Date(a.lastActivityAt).getTime() : 0;
+        const bTime = b.lastActivityAt ? new Date(b.lastActivityAt).getTime() : 0;
+        return bTime - aTime;
+      });
+
+      setConversations(sortedConversations);
+      setSelectedConversation((current) => {
+        if (!current) return sortedConversations[0] ?? null;
+        const updated = sortedConversations.find((item) => item.id === current.id);
+        return updated ?? sortedConversations[0] ?? null;
+      });
     } catch (error) {
-      console.error("Failed to create category:", error);
+      console.error("Failed to load conversations:", error);
+      setConversations([]);
+    } finally {
+      setConversationLoading(false);
     }
   };
+
+  const handleSelectConversation = (conversation: ConversationItem) => {
+    setSelectedConversation(conversation);
+  };
+
+  useEffect(() => {
+    if (!selectedConversationId) {
+      setSelectedMessages([]);
+      return;
+    }
+    void (async () => {
+      setMessagesLoading(true);
+      try {
+        const messages = await MessageFront.getByConversationId(selectedConversationId);
+        const sortedMessages = [...messages].sort((a, b) => {
+          const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return aTime - bTime;
+        });
+        setSelectedMessages(sortedMessages);
+      } catch (error) {
+        console.error("Failed to load conversation messages:", error);
+        setSelectedMessages([]);
+      } finally {
+        setMessagesLoading(false);
+      }
+    })();
+  }, [selectedConversationId]);
 
   const handleUpdateCategory = async (
     id: string,
-    updates: Partial<Category>
+    updates: Partial<CategoryUpdate>
   ) => {
     try {
       await CategoryFront.update(id, updates);
-      await loadCategories();
+      setCategories((currentCategories) =>
+        currentCategories.map((category) =>
+          category._id === id ? { ...category, ...updates } : category
+        )
+      );
     } catch (error) {
       console.error("Failed to update category:", error);
-    }
-  };
-
-  const handleDeleteCategory = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this category?")) return;
-
-    try {
-      await CategoryFront.delete(id);
-      await loadCategories();
-    } catch (error) {
-      console.error("Failed to delete category:", error);
     }
   };
 
@@ -122,28 +243,18 @@ export default function DashboardPage() {
                   Information Categories
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  Manage hotel information by category
+                  Update the information guests will receive for each predefined
+                  category
                 </p>
               </div>
-              <button
-                onClick={handleCreateCategory}
-                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Category
-              </button>
             </div>
 
-            {loading ? (
+            {categoryLoading ? (
               <div className="flex justify-center items-center py-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               </div>
             ) : (
-              <CategoryList
-                categories={categories}
-                onUpdate={handleUpdateCategory}
-                onDelete={handleDeleteCategory}
-              />
+              <CategoryList categories={categories} onUpdate={handleUpdateCategory} />
             )}
           </div>
         )}
@@ -158,7 +269,39 @@ export default function DashboardPage() {
                 View and manage conversations with guests
               </p>
             </div>
-            <ConversationList />
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+              <div
+                className={`lg:col-span-2 ${
+                  selectedConversation ? "hidden lg:block" : "block"
+                }`}
+              >
+                <ConversationList
+                  conversations={conversations}
+                  loading={conversationLoading}
+                  selectedConversationId={selectedConversation?.id}
+                  onSelectConversation={handleSelectConversation}
+                />
+              </div>
+              <div
+                className={`lg:col-span-3 ${
+                  selectedConversation ? "block" : "hidden lg:block"
+                }`}
+              >
+                {selectedConversation ? (
+                  <ConversationThread
+                    guestName={selectedConversation.guestName}
+                    title={selectedConversation.title}
+                    messages={selectedMessages}
+                    loading={messagesLoading}
+                    onBack={() => setSelectedConversation(null)}
+                  />
+                ) : (
+                  <div className="bg-white rounded-lg shadow-sm border border-gray-200 h-full flex items-center justify-center py-16 px-6 text-center text-sm text-gray-500">
+                    Select a conversation to view all messages.
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </main>

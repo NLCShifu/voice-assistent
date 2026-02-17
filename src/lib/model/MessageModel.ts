@@ -34,19 +34,19 @@ export class MessageModel {
     return collection.findOne({ _id: id });
   }
 
-  static async updateMessage(id: string, updates: MessageUpdate): Promise<boolean> {
+  static async updateMessage(id: string, updates: Partial<MessageUpdate>): Promise<boolean> {
     const collection = await MessageModel.getMessageCollection();
     const now = new Date();
     const result = await collection.updateOne(
       { _id: id },
       { $set: { ...updates, updatedAt: now } },
     );
-    return result.acknowledged;
+    return result.matchedCount > 0;
   }
 
   static async deleteMessage(id: string): Promise<boolean> {
     const collection = await MessageModel.getMessageCollection();
     const result = await collection.deleteOne({ _id: id });
-    return result.acknowledged;
+    return result.deletedCount > 0;
   }
 }

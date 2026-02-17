@@ -31,6 +31,11 @@ export class ConversationModel {
     return result.insertedId.toString();
   }
 
+  static async getAllConversations(): Promise<Conversation[]> {
+    const collection = await ConversationModel.getConversationCollection();
+    return collection.find({}).toArray();
+  }
+
   static async getConversationsByUserId(
     userId: string,
   ): Promise<Conversation[]> {
@@ -53,12 +58,12 @@ export class ConversationModel {
       { _id: id },
       { $set: { ...updates, updatedAt: now } },
     );
-    return result.acknowledged;
+    return result.matchedCount > 0;
   }
 
   static async deleteConversation(id: string): Promise<boolean> {
     const collection = await ConversationModel.getConversationCollection();
     const result = await collection.deleteOne({ _id: id });
-    return result.acknowledged;
+    return result.deletedCount > 0;
   }
 }

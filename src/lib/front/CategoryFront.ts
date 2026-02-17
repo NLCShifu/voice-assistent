@@ -23,9 +23,9 @@ export class CategoryFront {
     return await getCategories();
   }
 
-//   static async getById(id: string): Promise<Category> {
-//     return await getCategoryById(id);
-//   }
+  static async getById(id: string): Promise<Category> {
+    return await getCategoryById(id);
+  }
 
   static async update(
     id: string,
