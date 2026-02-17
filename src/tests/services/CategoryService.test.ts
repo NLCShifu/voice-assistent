@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { CategoryService } from "@/lib/service/CategoryService";
 import { CategoryModel } from "@/lib/model/CategoryModel";
-import { Category } from "@/lib/schema/Category";
+// import { Category } from "@/lib/schema/Category";
 
 describe("CategoryService (integration)", () => {
   // Optional: clean database before each test

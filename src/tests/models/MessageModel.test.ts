@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MessageModel } from "@/lib/model/MessageModel";
-import { Message, MessageCreate, MessageUpdate } from "@/lib/schema/Message";
+import { MessageCreate, MessageUpdate } from "@/lib/schema/Message";
 
 let messageCreate: MessageCreate;
 let createdMessageId: string;
