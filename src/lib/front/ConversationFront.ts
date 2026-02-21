@@ -3,6 +3,7 @@ import {
   deleteConversation,
   getConversationById,
   getConversations,
+  getConversationsByUserId,
   updateConversation,
 } from "@/lib/action/ConversationAction";
 import {
@@ -22,6 +23,10 @@ export class ConversationFront {
 
   static async getById(id: string): Promise<Conversation> {
     return await getConversationById(id);
+  }
+
+  static async getByUserId(userId: string): Promise<Conversation[]> {
+    return await getConversationsByUserId(userId);
   }
 
   static async update(
